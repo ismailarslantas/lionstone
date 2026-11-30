@@ -99,6 +99,14 @@ def _overlay(inp: str, layer: str, out: str, x: str = "0", y: str = "0") -> str:
     return f"[{inp}][{layer}]overlay=x='{x}':y='{y}':eof_action=pass:format=auto[{out}]"
 
 
+def _line_reveal_mask(delay: float, enter: float) -> str:
+    """Reveal the line from its centre while keeping the fade input a fixed size."""
+    progress = f"min(1,max(0,(T-{_num(delay)})/{_num(max(enter, 1e-3))}))"
+    width = f"max(2,W*(1-pow(1-{progress},3)))"
+    return ("geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':"
+            f"a='if(lte(abs(2*X+1-W),{width}),alpha(X,Y),0)':i=nearest")
+
+
 def _drawtext(ctx: FxContext, inp: str, out: str, text: str, size: int, x: str, y: str,
               alpha: str, color: str | None = None, extra: str = "") -> str:
     return (f"[{inp}]drawtext={ctx.fontopt()}textfile='{ctx.textfile(text)}':expansion=none:"
@@ -161,10 +169,9 @@ def f03_line_reveal(fx: Effect, ev: GraphicEvent, inp: str, ctx: FxContext):
     dur = t1 - t0
     lab = ctx.label("line")
     color = ctx.accent if fx.parameters.get("lineColor") == "accent" else fx.parameters["lineColor"]
-    # line grows from the centre using a per-frame scale (local time inside the layer)
     parts = [
         f"color=c={color}:s={lw}x{th}:r={_num(ctx.fps)}:d={_num(dur)},format=yuva420p,"
-        f"scale=w='max(2,{lw}*(1-pow(1-min(1,t/{_num(t_in)}),3)))':h={th}:eval=frame,"
+        f"{_line_reveal_mask(0, t_in)},"
         f"fade=t=out:st={_num(max(0, dur - t_out))}:d={_num(t_out)}:alpha=1,"
         f"setpts=PTS+{_num(t0)}/TB[{lab}]"
     ]

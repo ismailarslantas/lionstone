@@ -15,6 +15,7 @@ from lionstone.effects.ffmpeg_fx import (
     FxContext,
     _alpha_layer,
     _drawtext,
+    _line_reveal_mask,
     _num,
     _overlay,
     _timing,
@@ -149,8 +150,7 @@ def p06_signature_brand(fx: Effect, ev: GraphicEvent, inp: str, ctx: FxContext):
         ln = ctx.label("bl")
         parts.append(
             f"color=c={ctx.accent}:s={lw}x{max(2, H // 540)}:r={_num(ctx.fps)}:d={_num(dur)},"
-            f"format=yuva420p,scale=w='max(2,{lw}*(1-pow(1-min(1,max(0,t-{0.2 + k * 0.15})/"
-            f"{_num(t_in)}),3)))':h={max(2, H // 540)}:eval=frame,"
+            f"format=yuva420p,{_line_reveal_mask(0.2 + k * 0.15, t_in)},"
             f"fade=t=out:st={_num(dur - t_out)}:d={_num(t_out)}:alpha=1,"
             f"setpts=PTS+{_num(t0)}/TB[{ln}]")
         nxt = ctx.label()
