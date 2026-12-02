@@ -1,0 +1,90 @@
+name: publish
+
+# Publishes a finished GitHub release to PyPI and lists it in the MCP Registry.
+# It uploads the exact files the release workflow built and attested: nothing is rebuilt.
+#
+# Runs after every successful `release` run, or by hand for a tag that is already released
+# (Actions → publish → Run workflow → tag, e.g. v1.0.2).
+#
+# Both steps are off until the repository variables say otherwise (Settings → Secrets and
+# variables → Actions → Variables), so a release never fails because of a registry:
+#   PYPI_PUBLISH=true          after the PyPI trusted publisher exists (docs/publishing.md)
+#   MCP_REGISTRY_PUBLISH=true  after the first PyPI version with the mcp-name line is out
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Released tag to publish, e.g. v1.0.2"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  pypi:
+    if: >-
+      vars.PYPI_PUBLISH == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write   # PyPI trusted publishing (OIDC): no token is stored anywhere
+    outputs:
+      version: ${{ steps.files.outputs.version }}
+    steps:
+      - name: Download the release files and check them against SHA256SUMS
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a version tag: $TAG"; exit 1 ;; esac
+          mkdir all dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir all
+          (cd all && sha256sum -c SHA256SUMS)
+          cp all/*.whl all/*.tar.gz dist/
+          ls -l dist
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+          skip-existing: true   # running twice for one tag is harmless
+
+  mcp-registry:
+    needs: pypi
+    if: vars.MCP_REGISTRY_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write   # MCP Registry login with GitHub OIDC
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59  # linux_amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set the version in server.json
+        env:
+          VERSION: ${{ needs.pypi.outputs.version }}
+        run: |
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp
+          mv server.tmp server.json
+          cat server.json
+      - name: Install mcp-publisher (pinned, checksum verified)
+        run: |
+          curl -fsSL -o mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

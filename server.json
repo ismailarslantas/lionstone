@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ismailarslantas/lionstone",
+  "title": "Lionstone",
+  "description": "Edit spoken-word video on your own computer: plan cuts, review, render with FFmpeg, verify with QA.",
+  "repository": {
+    "url": "https://github.com/ismailarslantas/lionstone",
+    "source": "github"
+  },
+  "version": "1.0.2",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "lionstone",
+      "version": "1.0.2",
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        { "type": "named", "name": "--from", "value": "lionstone[mcp]" }
+      ],
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" }
+      ],
+      "environmentVariables": [
+        {
+          "name": "LIONSTONE_MCP_ROOT",
+          "description": "Optional. Keep every tool inside this folder (shared machines, hosted workers).",
+          "isRequired": false
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

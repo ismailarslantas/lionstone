@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+**Ready for `pip install lionstone` and the MCP Registry.**
+
+- **`publish` workflow**: after a release, uploads the same attested wheel and sdist to PyPI (trusted publishing, no stored token) and lists the server in the MCP Registry (GitHub OIDC). Both are off until the repository variables `PYPI_PUBLISH` and `MCP_REGISTRY_PUBLISH` are set, so a release never fails because of a registry. It can also be run by hand for a tag that is already released. Setup: [docs/publishing.md](docs/publishing.md).
+- **`server.json`** for the MCP Registry (`io.github.ismailarslantas/lionstone`, `uvx --from "lionstone[mcp]" lionstone mcp`) and the `mcp-name` line in the README that proves ownership of the PyPI package.
+- README: a "New in v1.0.2" section with six banners; the same banners in the v1.0.2 release notes.
+
 ## 1.0.2 — 2026-12-02
 **Long recordings render in a few hundred MB instead of running out of memory, muted and very short clips render, and assistants get errors they can act on.**
 
