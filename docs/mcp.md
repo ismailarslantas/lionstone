@@ -25,3 +25,20 @@ lionstone mcp   # stdio
 | `editing_status(folder)` | read `production.json` |
 
 Example prompt: *"Plan an edit of ~/Videos/ep12.mp4 in Turkish, natural intensity. Show me cuts under 0.7 confidence, restore the ones that remove meaning, then render for YouTube and summarise the QA."*
+
+## Errors the assistant can act on
+
+A wrong path, a damaged file or an unknown option comes back with its reason (`inspect_media: file not found: …`,
+`plan_edit: intensity must be one of balanced, dynamic, natural`), so the assistant can correct the call instead of
+guessing.
+
+## Keeping the server inside one folder
+
+On your own computer the server reads and writes wherever you point it. On a shared machine or a hosted worker, set
+`LIONSTONE_MCP_ROOT` and every path a tool receives (`path`, `out_dir`, `plan_path`, `folder`, `footage`) must be
+inside that folder; anything else is refused before FFmpeg runs.
+
+```json
+{"mcpServers": {"lionstone": {"command": "lionstone", "args": ["mcp"],
+                              "env": {"LIONSTONE_MCP_ROOT": "/srv/lionstone/projects"}}}}
+```

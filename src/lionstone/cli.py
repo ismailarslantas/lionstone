@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import __version__, textedit
 from . import qa as qa_mod
+from .color import LOOKS
 from .effects import Catalog, EffectError
 from .ff import FFmpegError, font_path, run
 from .ingest import describe, probe
@@ -56,7 +57,8 @@ def _add_edit_options(p: argparse.ArgumentParser) -> None:
     g = p.add_argument_group("look & sound")
     g.add_argument("--captions", choices=["burn", "file", "none"], default="burn")
     g.add_argument("--caption-style", default="clean", help="clean · bold · social (+ plugins)")
-    g.add_argument("--color", default="natural", help="none · natural · warm · cool · punchy · film")
+    g.add_argument("--color", default="natural", choices=sorted(LOOKS),
+                   help="none · natural · warm · cool · punchy · film")
     g.add_argument("--lut", help=".cube LUT applied after correction")
     g.add_argument("--denoise", choices=["off", "light", "strong"], default="light")
     g.add_argument("--reframe", default="center",

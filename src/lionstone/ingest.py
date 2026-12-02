@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .ff import ffprobe_json, parse_rate, require_ffmpeg
+from .ff import FFmpegError, ffprobe_json, parse_rate, require_ffmpeg
 from .models import MediaInfo, StreamInfo
 
 
@@ -16,8 +16,18 @@ def probe(path: str | Path) -> MediaInfo:
     require_ffmpeg()
     p = Path(path)
     if not p.exists():
-        raise FileNotFoundError(p)
-    data = ffprobe_json(p)
+        raise FileNotFoundError(f"file not found: {p}")
+    if p.is_dir():
+        raise ValueError(f"{p} is a folder, not a media file")
+    if p.stat().st_size == 0:
+        raise ValueError(f"{p.name} is empty (0 bytes): the copy or download did not finish")
+    try:
+        data = ffprobe_json(p)
+    except FFmpegError as e:
+        last = [ln for ln in str(e).splitlines() if ln.strip()][-1]
+        raise ValueError(
+            f"{p.name} can't be read as video or audio: the file is damaged, still being "
+            f"written, or not a media file (ffprobe: {last.split(': ', 1)[-1]})") from e
     fmt = data.get("format", {})
     streams: list[StreamInfo] = []
     timecode = (fmt.get("tags") or {}).get("timecode")

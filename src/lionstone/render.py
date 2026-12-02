@@ -149,6 +149,32 @@ def build_graph(plan: EditPlan, info: MediaInfo, opts: RenderOptions, workdir: P
     has_video = has_video or multi
     parts: list[str] = []
     labels: list[str] = []
+    n_segs = len(segs_src)
+    v_wanted = has_video and not audio_only
+
+    # Each input pad is fanned out with an explicit split/asplit. Reusing one pad label N
+    # times makes FFmpeg <= 6.1 keep every decoded frame until the last trim has run: about
+    # 5 GB per minute of 1080p30, so a ten-minute source is killed by the OS. With split the
+    # same graph renders the same frames in a few hundred MB on 6.1 and 7.x.
+    def fan(pad: str, users: list[int], tag: str, audio: bool = False) -> dict[int, str]:
+        if not users:
+            return {}
+        if len(users) == 1:
+            return {users[0]: pad}
+        outs = {i: f"{tag}{i}" for i in users}
+        parts.append(f"[{pad}]{'asplit' if audio else 'split'}={len(users)}"
+                     + "".join(f"[{o}]" for o in outs.values()))
+        return outs
+
+    a_src = fan("0:a", list(range(n_segs)), "sa", audio=True)
+    v_src: dict[int, str] = {}
+    if v_wanted:
+        by_pad: dict[str, list[int]] = {}
+        for i, (_, _, src) in enumerate(segs_src):
+            cam = cams.get(src)
+            by_pad.setdefault(f"{cam['input']}:v" if cam else "0:v", []).append(i)
+        for k, (pad, users) in enumerate(by_pad.items()):
+            v_src.update(fan(pad, users, f"sv{k}x"))
     for i, (a, b, src) in enumerate(segs_src):
         dur = b - a
         fade_out = max(0.0, dur - FADE)
@@ -156,20 +182,20 @@ def build_graph(plan: EditPlan, info: MediaInfo, opts: RenderOptions, workdir: P
             cam = cams.get(src)
             if cam:
                 off = cam["offset"]
-                parts.append(f"[{cam['input']}:v]trim=start={a + off:.6f}:end={b + off:.6f},"
+                parts.append(f"[{v_src[i]}]trim=start={a + off:.6f}:end={b + off:.6f},"
                              f"setpts=PTS-STARTPTS,fps={fps},scale={W}:{H}:"
                              f"force_original_aspect_ratio=increase,crop={W}:{H},setsar=1[v{i}]")
             elif multi:
-                parts.append(f"[0:v]trim=start={a:.6f}:end={b:.6f},setpts=PTS-STARTPTS,"
+                parts.append(f"[{v_src[i]}]trim=start={a:.6f}:end={b:.6f},setpts=PTS-STARTPTS,"
                              f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,"
                              f"crop={W}:{H},setsar=1[v{i}]")
             else:
-                parts.append(f"[0:v]trim=start={a:.6f}:end={b:.6f},setpts=PTS-STARTPTS[v{i}]")
+                parts.append(f"[{v_src[i]}]trim=start={a:.6f}:end={b:.6f},setpts=PTS-STARTPTS[v{i}]")
             labels.append(f"[v{i}]")
         # apad: a segment that runs past the end of the source audio (audio shorter than
         # video) is padded with silence so audio and video keep the same length.
         parts.append(
-            f"[0:a]atrim=start={a:.6f}:end={b:.6f},asetpts=PTS-STARTPTS,"
+            f"[{a_src[i]}]atrim=start={a:.6f}:end={b:.6f},asetpts=PTS-STARTPTS,"
             f"apad=whole_dur={dur:.6f},"
             f"afade=t=in:d={FADE}:curve=qsin,afade=t=out:st={fade_out:.6f}:d={FADE}:curve=qsin[a{i}]"
         )
@@ -273,6 +299,18 @@ def build_graph(plan: EditPlan, info: MediaInfo, opts: RenderOptions, workdir: P
     return ";\n".join(parts), meta
 
 
+def measurable(measured: dict | None) -> bool:
+    """True when a loudnorm measurement holds finite numbers a second pass can use."""
+    if not measured:
+        return False
+    try:
+        vals = [float(measured[k]) for k in ("input_i", "input_tp", "input_lra",
+                                             "input_thresh", "target_offset")]
+    except (KeyError, TypeError, ValueError):
+        return False
+    return all(math.isfinite(v) for v in vals)
+
+
 def _measure_loudness(plan: EditPlan, info: MediaInfo, opts: RenderOptions, workdir: Path,
                       catalog: Catalog) -> dict | None:
     prof = LOUDNESS[plan.audio_profile]
@@ -346,13 +384,21 @@ def render(plan: EditPlan, output: str | Path, opts: RenderOptions | None = None
 
     prof = LOUDNESS[plan.audio_profile]
     measured = _measure_loudness(plan, info, opts, wd, catalog)
-    if measured and measured.get("input_i") not in (None, "-inf"):
+    loud_note = ""
+    if measurable(measured):
         ln = (f"loudnorm=I={prof.integrated}:TP={prof.true_peak}:LRA={prof.lra}:"
               f"measured_I={measured['input_i']}:measured_TP={measured['input_tp']}:"
               f"measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}:"
               f"offset={measured['target_offset']}:linear=true")
-    else:
+    elif measured is None:
         ln = f"loudnorm=I={prof.integrated}:TP={prof.true_peak}:LRA={prof.lra}"
+    else:
+        # digital silence, or less audio than one 400 ms loudness block: there is nothing to
+        # normalise, and single-pass loudnorm writes NaN samples here (the AAC encoder then
+        # refuses the stream and the render dies)
+        ln = "anull"
+        loud_note = ("loudness: nothing measurable (silent or shorter than 0.4 s), "
+                     "normalisation skipped")
 
     cams = video_sources(plan)
     cam_inputs = [x for c in cams.values() for x in ("-i", str(Path(c["path"]).resolve()))]
@@ -370,7 +416,7 @@ def render(plan: EditPlan, output: str | Path, opts: RenderOptions | None = None
         extra_inputs += ["-i", str(mf)]
     graph, meta = build_graph(plan, info, opts, wd, catalog=catalog, loudnorm=ln,
                               prerendered=prerendered, matte_input=matte_input)
-    meta["notes"] = pre_notes + meta["notes"]
+    meta["notes"] = pre_notes + meta["notes"] + ([loud_note] if loud_note else [])
     script = wd / "graph_render.txt"
     script.write_text(graph, encoding="utf-8")
     cmd = ["ffmpeg", "-hide_banner", "-y", "-nostats", "-i", str(Path(plan.source).resolve()),

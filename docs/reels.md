@@ -198,6 +198,7 @@ READY TO DELIVER ✅
 | Repeat scan       | Clean     |
 | Cut points        | Clean     |
 | Script comparison | Clean     |
+| Opening (first 3 s) | Clean   |
 | Text overflow     | Clean     |
 | Loudness          | Clean     |
 | Picture           | Clean     |
@@ -206,6 +207,10 @@ READY TO DELIVER ✅
 
 - **Script comparison:** the words actually heard in the video are aligned with the script; missing, extra and changed
   words are listed. Under 75% stops delivery.
+- **Opening (first 3 s):** when the first word lands, how many words are said, the longest stretch without speech
+  and whether a title or graphic is on screen for viewers with the sound off. Measured from the cut, never guessed.
+  It advises and never stops delivery. The limits are Lionstone defaults, not platform rules; change them per reel
+  with `"opening": {"first_word_by": 0.6, "min_words": 5, "max_gap": 0.7, "window": 3.0}` under `reels` in the plan.
 - **Repeat scan:** repeats left after cutting, like "I think I think".
 - **Cut points:** clipped words, clicks at joins, low-confidence cuts.
 - **Text overflow:** every graphic is measured at the effect's real text size, allowing for the bottom 20% and right

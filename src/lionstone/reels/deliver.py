@@ -31,6 +31,7 @@ ROWS = [  # report row → QA checks behind it
     ("Repeat scan", ["reels_repeats"]),
     ("Cut points", ["word_integrity", "join_clicks", "low_confidence_cuts"]),
     ("Script comparison", ["reels_script_match"]),
+    ("Opening (first 3 s)", ["reels_opening"]),
     ("Text overflow", ["reels_text_fit", "graphics_rules"]),
     ("Loudness", ["loudness", "true_peak"]),
     ("Picture", ["decode_full", "format", "plan_duration", "black_frames", "frozen_frames",

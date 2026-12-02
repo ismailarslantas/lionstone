@@ -24,7 +24,7 @@ from .models import EditPlan, MediaInfo, QAReport, Word
 from .planner import EditOptions, build_plan, plan_graphics
 from .plugins import registry
 from .presets import INTENSITIES, LOUDNESS
-from .render import RenderOptions, RenderResult, render
+from .render import RenderOptions, RenderResult, measurable, render
 from .speech import cut_hits_word, segments_from_cuts
 from .transcribe import TranscriptionUnavailable, load_words, save_words, transcribe
 
@@ -182,8 +182,10 @@ def renormalize(path: Path, profile: str) -> None:
               "-af", base + ":print_format=json", "-f", "null", "-"], check=False)
     m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p1.stderr or "", re.DOTALL)
     af = base
-    if m:
-        j = json.loads(m.group(0))
+    j = json.loads(m.group(0)) if m else None
+    if j is not None and not measurable(j):
+        return  # silent or under 0.4 s: nothing to normalise (loudnorm would write NaN)
+    if j:
         af = (f"{base}:measured_I={j['input_i']}:measured_TP={j['input_tp']}:"
               f"measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:"
               f"offset={j['target_offset']}:linear=true")
