@@ -2,7 +2,16 @@
 
 Lionstone Pro & Studio follows one strategy: **a trustworthy edit + QA engine first, then the creative, pro and team workflows built on it.**
 
-## ✅ v0.4.2 — Lionstone Reels in English (latest)
+## ✅ v1.0.2 — Long recordings, FFmpeg 9, measured openings (latest)
+- Constant-memory render on FFmpeg 6.1 and older; silent and very short clips render; Line Reveal and Logo Reveal on FFmpeg 9
+- Reels QA measures the first three seconds; MCP errors carry their reason; optional `LIONSTONE_MCP_ROOT`
+
+## ✅ v1.0.1 — A/V sync fix, fuzzing, pinned CI
+
+## ✅ v1.0.0 — Motion FX Pack and Lionstone Editing
+- 25 Motion FX with a person matte, Theatre.js keyframes, optional Synfig backend, brief-to-checked-video production loop, signed releases
+
+## ✅ v0.4.2 — Lionstone Reels in English
 - Command help, reports, editing room and the full guide in English; Reel Handbook updated; optional brand setup service documented
 
 ## ✅ v0.4.1 — Reels brand onboarding
@@ -28,6 +37,9 @@ Lionstone Pro & Studio follows one strategy: **a trustworthy edit + QA engine fi
 - No license keys, no activation, no watermark: every feature is free (Apache-2.0)
 
 ## 🔜 Next
+- [ ] Publish to PyPI and the MCP Registry; `doctor --json`; Docker image with a pinned FFmpeg
+- [ ] First tests on real camera footage; "no speech found" warning; video-only input
+- [ ] Delivery record (source, plan and output hashes, tool versions, QA verdict) and a whole-plan contact sheet before render
 - [ ] Built-in speaker diarization (pyannote / NeMo, optional)
 - [ ] Segment-level re-render: change a title → re-encode only affected GOPs
 - [ ] Browser review UI: player + transcript + timeline + cut reasons + before/after (first step shipped: `lionstone reels room`)

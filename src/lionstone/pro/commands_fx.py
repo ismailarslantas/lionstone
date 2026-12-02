@@ -180,8 +180,10 @@ def _list(a, cat, ent):
         st = {"ready": "", "partial": " (partial)", "planned": " (planned)"}[p.implementationStatus]
         print(f"{star} {p.kind:10} {p.category:15} {p.tier:6} {p.performanceCost:6} "
               f"{p.id.replace('lionstone.', ''):26} {p.name}{st}{lock}")
-    print(f"\n{len(items)} presets · plan: {ent.level} · 🔒 = needs a higher plan "
-          "(previews still work)")
+    ready = sum(p.implementationStatus == "ready" for p in items)
+    locked = sum(not ent.allows(p.tier) for p in items)
+    tail = f" · 🔒 {locked} locked (previews still work)" if locked else " · every preset unlocked"
+    print(f"\n{len(items)} presets · {ready} ready to render{tail}")
     return 0
 
 

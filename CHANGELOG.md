@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 — 2026-12-02
 **Long recordings render in a few hundred MB instead of running out of memory, muted and very short clips render, and assistants get errors they can act on.**
 
 - **Fix: memory no longer grows with the length of the source.** On FFmpeg 6.1 and older (the version Ubuntu 24.04 and GitHub's Linux runners install) the render kept every decoded frame until the last cut: about 5 GB per minute of 1080p30, so a two-minute 1080p source was killed on an 8 GB machine. Each input is now fanned out with `split`/`asplit` (`render.build_graph`). Same frames, same audio; a ten-minute 1080p source peaks at 340 MB. FFmpeg 7 was not affected.
@@ -12,6 +12,10 @@
 - **Reels QA: the opening is measured** (`reels_opening`, report row "Opening (first 3 s)"): first word, words spoken, longest stretch without speech, text on screen. Advisory, never blocks delivery, limits adjustable per reel ([docs/reels.md](docs/reels.md)).
 - **MCP**: tool errors carry their reason, `plan_edit` validates `intensity` and `profile`, and `LIONSTONE_MCP_ROOT` keeps every tool inside one folder ([docs/mcp.md](docs/mcp.md)).
 - Security: `npm audit fix` in `remotion/` (the critical cross-spawn GHSA-ghv9-86vm-4v8m and one moderate advisory); six high advisories in `ws`, which need a breaking upgrade, remain.
+- **`lionstone fx list` ends with the real numbers**: "170 presets · 129 ready to render · every preset unlocked". It used to say "plan: studio, needs a higher plan" although nothing is locked.
+- **Docs match the catalogue**: README and docs/PRO.md said 122 ready and 162 presets; the catalogue holds 129 ready of 170. `tests/test_docs_counts.py` now fails when they drift.
+- **Smaller source package**: the sdist carries source, tests and the effect catalogue, not the handbook and launch images (13.5 MB, was 55 MB).
+- Roadmap updated: the released list stopped at 0.4.2.
 - Tests: `tests/test_render_robustness.py` (graph shape, peak memory on Linux, silent and 0.3 s clips, unreadable files), `tests/test_reels_opening.py`, and an MCP round trip over stdio.
 
 ## 1.0.1 — 2026-11-10

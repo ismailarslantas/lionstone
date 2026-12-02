@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lionstone"
-version = "1.0.1"
+version = "1.0.2"
 description = "Open-source AI editing agent that turns raw podcasts, interviews and talks into publish-ready video — with an edit plan you can read, undo and verify."
 readme = "README.md"
 license = "Apache-2.0"
@@ -41,6 +41,12 @@ lionstone = "lionstone.cli:main"
 Homepage = "https://github.com/ismailarslantas/lionstone"
 Documentation = "https://github.com/ismailarslantas/lionstone/tree/main/docs"
 Issues = "https://github.com/ismailarslantas/lionstone/issues"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src", "effects", "schemas", "tests", "tools", "integrations", "fuzz",
+  "README.md", "CHANGELOG.md", "LICENSE", "SECURITY.md", "AGENTS.md", "pyproject.toml",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lionstone"]

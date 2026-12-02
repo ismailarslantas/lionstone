@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <b>Lionstone v1.0.0 is 100% free: the complete AI video editor, now with 25 Motion FX.</b><br>
+  <b>Lionstone is 100% free: the complete AI video editor, with 25 Motion FX. Latest: v1.0.2.</b><br>
   Motion FX Pack with a person matte, brand-specific Reels workflow, brand identity, visual catalogue, multicam, Creative Suite, Shorts generator, NLE export, team tools and Lionstone Styles, all in one open-source package.<br>
   Local-first · no upload · no license key · no watermark · works offline<br>
   <a href="https://github.com/ismailarslantas/lionstone/releases/latest">Latest release</a> · <a href="docs/motion-fx.md">Motion FX</a> · <a href="docs/reels.md">Reels guide</a> · <a href="docs/handbook/README.md">Reel Handbook (free PDF)</a> · <a href="docs/brand-setup.md">Brand setup</a>
@@ -25,6 +25,8 @@
 pip install "lionstone[all] @ git+https://github.com/ismailarslantas/lionstone"
 lionstone doctor
 ```
+
+**New in v1.0.2:** long recordings render in a few hundred MB instead of running out of memory on FFmpeg 6.1, muted and very short clips render, Line Reveal and Logo Reveal work on FFmpeg 9, Reels QA measures the first three seconds, and AI assistants get errors they can act on. [Release notes](docs/releases/v1.0.2.md).
 
 <img src="assets/launch/00-whats-new-v1.jpg" alt="What's in Lionstone v1.0.0: Motion FX Pack with 25 new one-command effects, AI person matte, Reel FX Pack with 12 effects, Lionstone Reels, Lionstone Styles, Creative Suite with 133 looks, effects and motion presets, Pro and Studio free in the core, Lionstone Editing: brief in, checked video out, signed releases with SHA256SUMS and build provenance. Everything from v0.3 and v0.4 in one free release, Apache-2.0" width="100%">
 
@@ -106,9 +108,9 @@ Coming from the paid plugin? Run `pip uninstall lionstone-pro`, then install as 
 
 Most "AI editors" either chop every silence (and your sentences with it) or send your footage to a cloud you don't control. **Lionstone edits like a careful human editor.** It transcribes your video locally with word timestamps, removes fillers (`um`, `uh`, `ııı`, `eee`), stutters, repeated phrases and false starts, keeps the pauses that carry meaning, and **never cuts inside a word**. Every decision is written to `plan.json` with its reason, so you can read the edit, change it by editing `transcript.md`, or undo any cut with `lionstone cuts plan.json --restore c0004`. Your original files are never touched.
 
-### 🎨 Creative Suite — 122 presets ready to render, 25 animated text styles
+### 🎨 Creative Suite — 129 presets ready to render, 25 animated text styles
 
-- **122 original presets ready to render** (162 in the catalogue; the rest are listed as planned, never shipped as buttons that do nothing) — looks, effects, transitions, motion and text. Browse with `lionstone fx list`, inspect with `lionstone fx show soft-bloom`.
+- **129 original presets ready to render** (170 in the catalogue; the rest are listed as planned, never shipped as buttons that do nothing) — looks, effects, transitions, motion and text. Browse with `lionstone fx list`, inspect with `lionstone fx show soft-bloom`.
 - **Real previews before you commit** — `lionstone fx preview soft-bloom --before-after --gif` renders a low-res before/after with the same code the final export uses.
 - **25 animated text presets** — Word Pop, Counter Up, Price Reveal, Stat Emphasis, Location and Speaker labels, Call to Action, Type-on, Signature End Card — plus karaoke captions that highlight each word as it is spoken.
 - **Lionstone Agent** — `lionstone fx auto plan.json --content vlog --style social` picks one consistent look, emphasis zooms and transitions on real topic changes, stays within budgets, and gives a reason for every choice.
@@ -402,7 +404,7 @@ Every feature is free and open source (Apache-2.0): no license key, no account, 
 | Speech-aware cutting, edit by text, restore cuts, plan.json | `lionstone edit` · `plan` · `apply-transcript` |
 | Loudness, de-noise, color, LUTs, captions, RTL, Turkish | `lionstone edit` |
 | 12 title effects (F01-F06 + P01-P06) and 12 animated text presets | `lionstone effects list` |
-| **Creative Suite**: 122 ready-to-render looks, effects, transitions, motion and text presets with previews, keyframes and an agent that picks them | `lionstone fx list` · `fx preview` · `fx auto` |
+| **Creative Suite**: 129 ready-to-render looks, effects, transitions, motion and text presets with previews, keyframes and an agent that picks them | `lionstone fx list` · `fx preview` · `fx auto` |
 | **Multicam**: audio sync with drift check, active-speaker switching | `lionstone multicam` |
 | **Style learning** from 1-3 reference videos | `lionstone style learn` |
 | **Shorts/Reels generator**: best moments → 9:16, face-tracked reframe, hook titles | `lionstone clips` |
