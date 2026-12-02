@@ -163,9 +163,11 @@ def f03_line_reveal(fx: Effect, ev: GraphicEvent, inp: str, ctx: FxContext):
     color = ctx.accent if fx.parameters.get("lineColor") == "accent" else fx.parameters["lineColor"]
     # line grows from the centre using a per-frame scale (local time inside the layer)
     parts = [
+        # fade before the animated scale: fade can't take frames whose size changes
+        # (FFmpeg 9 refuses with "Frame size or format changed")
         f"color=c={color}:s={lw}x{th}:r={_num(ctx.fps)}:d={_num(dur)},format=yuva420p,"
-        f"scale=w='max(2,{lw}*(1-pow(1-min(1,t/{_num(t_in)}),3)))':h={th}:eval=frame,"
         f"fade=t=out:st={_num(max(0, dur - t_out))}:d={_num(t_out)}:alpha=1,"
+        f"scale=w='max(2,{lw}*(1-pow(1-min(1,t/{_num(t_in)}),3)))':h={th}:eval=frame,"
         f"setpts=PTS+{_num(t0)}/TB[{lab}]"
     ]
     nxt = ctx.label()

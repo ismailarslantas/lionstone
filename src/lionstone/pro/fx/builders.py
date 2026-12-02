@@ -149,9 +149,11 @@ def p06_signature_brand(fx: Effect, ev: GraphicEvent, inp: str, ctx: FxContext):
         ln = ctx.label("bl")
         parts.append(
             f"color=c={ctx.accent}:s={lw}x{max(2, H // 540)}:r={_num(ctx.fps)}:d={_num(dur)},"
-            f"format=yuva420p,scale=w='max(2,{lw}*(1-pow(1-min(1,max(0,t-{0.2 + k * 0.15})/"
+            # fade before the animated scale: fade can't take frames whose size changes
+            # (FFmpeg 9 refuses with "Frame size or format changed")
+            f"format=yuva420p,fade=t=out:st={_num(dur - t_out)}:d={_num(t_out)}:alpha=1,"
+            f"scale=w='max(2,{lw}*(1-pow(1-min(1,max(0,t-{0.2 + k * 0.15})/"
             f"{_num(t_in)}),3)))':h={max(2, H // 540)}:eval=frame,"
-            f"fade=t=out:st={_num(dur - t_out)}:d={_num(t_out)}:alpha=1,"
             f"setpts=PTS+{_num(t0)}/TB[{ln}]")
         nxt = ctx.label()
         parts.append(_overlay(cur, ln, nxt, x="(W-w)/2", y=f"H/2+{dy}"))

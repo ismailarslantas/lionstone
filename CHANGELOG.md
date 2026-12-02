@@ -6,6 +6,7 @@
 - **Fix: memory no longer grows with the length of the source.** On FFmpeg 6.1 and older (the version Ubuntu 24.04 and GitHub's Linux runners install) the render kept every decoded frame until the last cut: about 5 GB per minute of 1080p30, so a two-minute 1080p source was killed on an 8 GB machine. Each input is now fanned out with `split`/`asplit` (`render.build_graph`). Same frames, same audio; a ten-minute 1080p source peaks at 340 MB. FFmpeg 7 was not affected.
 - **Fix: a silent audio track renders.** Digital silence (muted mic) made `loudnorm` write NaN samples and the AAC encoder refuse the stream. When nothing is measurable, normalisation is skipped and the render notes say so.
 - **Fix: clips shorter than 0.4 s render.** The re-normalise step passed `measured_I=-inf` to `loudnorm`.
+- **Fix: Line Reveal (F03, `line-reveal`) and Logo Reveal render on FFmpeg 9.** The growing line was faded after its per-frame scale, which FFmpeg 9.1 refuses ("Frame size or format changed"); the fade now runs first. This was failing the Windows CI jobs on every pull request.
 - **Readable input errors**: a missing, empty or damaged file says which it is, instead of an ffprobe trace.
 - **`--color` refuses unknown looks.** A typo used to fall back to `natural` without a word.
 - **Reels QA: the opening is measured** (`reels_opening`, report row "Opening (first 3 s)"): first word, words spoken, longest stretch without speech, text on screen. Advisory, never blocks delivery, limits adjustable per reel ([docs/reels.md](docs/reels.md)).
