@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+**Long recordings render in a few hundred MB instead of running out of memory, muted and very short clips render, and assistants get errors they can act on.**
+
+- **Fix: memory no longer grows with the length of the source.** On FFmpeg 6.1 and older (the version Ubuntu 24.04 and GitHub's Linux runners install) the render kept every decoded frame until the last cut: about 5 GB per minute of 1080p30, so a two-minute 1080p source was killed on an 8 GB machine. Each input is now fanned out with `split`/`asplit` (`render.build_graph`). Same frames, same audio; a ten-minute 1080p source peaks at 340 MB. FFmpeg 7 was not affected.
+- **Fix: a silent audio track renders.** Digital silence (muted mic) made `loudnorm` write NaN samples and the AAC encoder refuse the stream. When nothing is measurable, normalisation is skipped and the render notes say so.
+- **Fix: clips shorter than 0.4 s render.** The re-normalise step passed `measured_I=-inf` to `loudnorm`.
+- **Readable input errors**: a missing, empty or damaged file says which it is, instead of an ffprobe trace.
+- **`--color` refuses unknown looks.** A typo used to fall back to `natural` without a word.
+- **Reels QA: the opening is measured** (`reels_opening`, report row "Opening (first 3 s)"): first word, words spoken, longest stretch without speech, text on screen. Advisory, never blocks delivery, limits adjustable per reel ([docs/reels.md](docs/reels.md)).
+- **MCP**: tool errors carry their reason, `plan_edit` validates `intensity` and `profile`, and `LIONSTONE_MCP_ROOT` keeps every tool inside one folder ([docs/mcp.md](docs/mcp.md)).
+- Security: `npm audit fix` in `remotion/` (the critical cross-spawn GHSA-ghv9-86vm-4v8m and one moderate advisory); six high advisories in `ws`, which need a breaking upgrade, remain.
+- Tests: `tests/test_render_robustness.py` (graph shape, peak memory on Linux, silent and 0.3 s clips, unreadable files), `tests/test_reels_opening.py`, and an MCP round trip over stdio.
+
 ## 1.0.1 — 2026-11-10
 **A render fix for recordings whose video outlasts the audio, plus fuzzing and stricter supply-chain checks.**
 

@@ -14,19 +14,23 @@ human editor runs.
 
 from __future__ import annotations
 
+import functools
 import io
 import json
+import os
 from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import qa as qa_mod
 from . import textedit
-from .effects import Catalog
+from .effects import Catalog, EffectError
+from .ff import FFmpegError
 from .ingest import probe
 from .models import EditPlan
 from .pipeline import ASROptions, make_plan, options_from_meta, render_and_verify, replan_graphics
 from .planner import EditOptions, parse_chapter, parse_speaker
 from .plugins import registry
+from .presets import INTENSITIES, LOUDNESS
 from .render import RenderOptions
 from .speech import segments_from_cuts
 
@@ -49,6 +53,63 @@ def _server():
             return FastMCP("lionstone", instructions=INSTRUCTIONS)
         except ImportError as e:  # pragma: no cover
             raise SystemExit('MCP support needs: pip install "lionstone[mcp]"') from e
+
+
+PATH_ARGS = ("path", "out_dir", "plan_path", "folder", "footage")
+
+
+def _tool_error(message: str) -> Exception:
+    """An error the client shows to the model, so it can correct the call and retry.
+
+    Anything else raised inside a tool reaches the model as "Error executing tool X" with
+    no reason (MCP SDK 2.x masks unexpected exceptions), and the agent can only guess."""
+    try:
+        from mcp.server.mcpserver.exceptions import ToolError
+    except ImportError:
+        try:
+            from mcp.server.fastmcp.exceptions import ToolError
+        except ImportError:  # pragma: no cover
+            return ValueError(message)
+    return ToolError(message)
+
+
+def check_path(name: str, value: str) -> None:
+    """With LIONSTONE_MCP_ROOT set, tools only touch files inside that folder.
+
+    Off by default (a local editor works on the user's own disk). A hosted or shared
+    worker sets it so a prompt-injected agent can't be pointed at other files."""
+    root = os.environ.get("LIONSTONE_MCP_ROOT", "").strip()
+    if not root or not value:
+        return
+    base = Path(root).expanduser().resolve()
+    target = Path(value).expanduser()
+    target = (target if target.is_absolute() else base / target).resolve()
+    if target != base and base not in target.parents:
+        raise PermissionError(f"{name}={value!r} is outside the allowed folder {base}")
+
+
+def guarded(app):
+    """`@tool()` like `@app.tool()`, plus path checks and errors the model can read."""
+    def tool():
+        def register(fn):
+            @functools.wraps(fn)
+            def run(*args, **kwargs):
+                try:
+                    for name in PATH_ARGS:
+                        if isinstance(kwargs.get(name), str):
+                            check_path(name, kwargs[name])
+                    return fn(*args, **kwargs)
+                except (FFmpegError, EffectError, OSError, ValueError, RuntimeError) as e:
+                    text = str(e).strip() or type(e).__name__
+                    raise _tool_error(f"{fn.__name__}: {text[:1200]}") from e
+            return app.tool()(run)
+        return register
+    return tool
+
+
+def _choice(name: str, value: str, allowed) -> None:
+    if value not in allowed:
+        raise ValueError(f"{name} must be one of {', '.join(sorted(allowed))} (got {value!r})")
 
 
 def _quiet(fn, *args, **kwargs):
@@ -75,14 +136,15 @@ def _summary(plan: EditPlan) -> dict:
 
 def build():
     app = _server()
+    tool = guarded(app)
 
-    @app.tool()
+    @tool()
     def inspect_media(path: str) -> str:
         """Read codec, resolution, frame rate, duration and validation warnings of a media file."""
         info = probe(path)
         return json.dumps(info.__dict__, default=lambda o: o.__dict__)
 
-    @app.tool()
+    @tool()
     def plan_edit(path: str, out_dir: str = "", intensity: str = "balanced",
                   profile: str = "youtube", title: str = "", speakers: list[str] | None = None,
                   chapters: list[str] | None = None, language: str = "",
@@ -91,6 +153,8 @@ def build():
 
         intensity: natural | balanced | dynamic. speakers: ["Name|Title"]. chapters:
         ["00:05:10 Title"]. Returns the plan summary with every cut and its reason."""
+        _choice("intensity", intensity, INTENSITIES)
+        _choice("profile", profile, LOUDNESS)
         src = Path(path)
         outdir = Path(out_dir or f"{src.stem}_lionstone")
         outdir.mkdir(parents=True, exist_ok=True)
@@ -104,7 +168,7 @@ def build():
         return json.dumps({"plan_path": str(outdir / "plan.json"), "log": log[-1500:],
                            **_summary(plan)}, ensure_ascii=False)
 
-    @app.tool()
+    @tool()
     def get_transcript(plan_path: str) -> str:
         """Return the editable transcript (one tagged sentence per line)."""
         plan = EditPlan.load(plan_path)
@@ -112,7 +176,7 @@ def build():
         plan.save(plan_path)
         return text
 
-    @app.tool()
+    @tool()
     def edit_transcript(plan_path: str, transcript_markdown: str) -> str:
         """Apply an edited transcript: deleted lines are cut, moved lines reordered."""
         plan = EditPlan.load(plan_path)
@@ -121,7 +185,7 @@ def build():
         plan.save(plan_path)
         return json.dumps({**stats, "output_seconds": round(plan.output_duration, 2)})
 
-    @app.tool()
+    @tool()
     def restore_cuts(plan_path: str, cut_ids: list[str], restore: bool = True) -> str:
         """Restore (undo) cuts by id, or re-enable them with restore=false."""
         plan = EditPlan.load(plan_path)
@@ -133,7 +197,7 @@ def build():
         plan.save(plan_path)
         return json.dumps(_summary(plan), ensure_ascii=False)
 
-    @app.tool()
+    @tool()
     def render_plan(plan_path: str, captions: str = "burn", aspect: str = "") -> str:
         """Render the plan with FFmpeg and run QA. Returns output paths and QA verdict."""
         plan = EditPlan.load(plan_path)
@@ -149,7 +213,7 @@ def build():
                            "deliverable": report.deliverable,
                            "qa_markdown": qa_mod.to_markdown(report)}, ensure_ascii=False)
 
-    @app.tool()
+    @tool()
     def list_effects(category: str = "", style: str = "", tier: str = "all") -> str:
         """List title / lower-third effects with tier and timing."""
         cat = Catalog(registry().effect_dirs)
@@ -160,7 +224,7 @@ def build():
                            for e in cat.filter(category=category or None, style=style or None,
                                                tier=tier)])
 
-    @app.tool()
+    @tool()
     def editing_init(folder: str, footage: str = "", brief: dict | None = None) -> str:
         """Lionstone Editing: write or update brief.json in a production folder.
 
@@ -173,7 +237,7 @@ def build():
                            "problems": editing.validate(editing.load_brief(folder), folder)},
                           ensure_ascii=False)
 
-    @app.tool()
+    @tool()
     def editing_run(folder: str, from_stage: str = "") -> str:
         """Lionstone Editing: run brief → plan → review → look → render → fx → qa → report.
 
@@ -187,7 +251,7 @@ def build():
                                **editing.status(folder)}, ensure_ascii=False)
         return json.dumps({**st, "log": log[-1500:]}, ensure_ascii=False)
 
-    @app.tool()
+    @tool()
     def editing_status(folder: str) -> str:
         """Lionstone Editing: read the stages of a production (production.json)."""
         from . import editing
