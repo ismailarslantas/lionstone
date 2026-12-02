@@ -26,7 +26,31 @@ pip install "lionstone[all] @ git+https://github.com/ismailarslantas/lionstone"
 lionstone doctor
 ```
 
-**New in v1.0.2:** long recordings render in a few hundred MB instead of running out of memory on FFmpeg 6.1, muted and very short clips render, Line Reveal and Logo Reveal work on FFmpeg 9, Reels QA measures the first three seconds, and AI assistants get errors they can act on. [Release notes](docs/releases/v1.0.2.md).
+## 🆕 New in v1.0.2: long recordings, small memory
+
+<a href="https://github.com/ismailarslantas/lionstone/releases/tag/v1.0.2"><img src="assets/launch/20-v102-long-recordings.jpg" alt="Lionstone v1.0.2: long recordings, small memory. Free and open source" width="100%"></a>
+
+<img src="assets/launch/21-v102-before-after.jpg" alt="5,260 MB before, 322 MB after: 60 seconds of 1080p on FFmpeg 6.1" width="100%">
+
+<img src="assets/launch/22-v102-ten-minutes.jpg" alt="10 minutes of 1080p in 340 MB. It used to be killed by the system" width="100%">
+
+On FFmpeg 6.1 and older (what Ubuntu and Debian install), render memory used to grow with the length of the source, so a two-minute 1080p recording could be killed on an 8 GB machine. The same frames and audio now render in a few hundred MB. FFmpeg 7 was never affected.
+
+<img src="assets/launch/23-v102-first-3-seconds.jpg" alt="The first 3 seconds, measured: first word, words spoken, dead air, text on screen" width="100%">
+
+Reels QA now measures the opening of every Reel: when the first word lands, how many words are said, the longest stretch without speech, and whether there is text on screen for viewers with the sound off. It advises and never stops delivery. [Guide](docs/reels.md).
+
+<img src="assets/launch/24-v102-more-fixes.jpg" alt="More fixes: muted mic tracks render, Line Reveal works on FFmpeg 9, AI assistants see why a call failed" width="100%">
+
+<a href="https://github.com/ismailarslantas/lionstone/releases/tag/v1.0.2"><img src="assets/launch/25-v102-update.jpg" alt="Update to v1.0.2: github.com/ismailarslantas/lionstone. No license key, no watermark, nothing uploaded" width="100%"></a>
+
+```bash
+pip install -U "lionstone[all] @ git+https://github.com/ismailarslantas/lionstone@v1.0.2"
+```
+
+Full notes: [docs/releases/v1.0.2.md](docs/releases/v1.0.2.md).
+
+## Everything in the package
 
 <img src="assets/launch/00-whats-new-v1.jpg" alt="What's in Lionstone v1.0.0: Motion FX Pack with 25 new one-command effects, AI person matte, Reel FX Pack with 12 effects, Lionstone Reels, Lionstone Styles, Creative Suite with 133 looks, effects and motion presets, Pro and Studio free in the core, Lionstone Editing: brief in, checked video out, signed releases with SHA256SUMS and build provenance. Everything from v0.3 and v0.4 in one free release, Apache-2.0" width="100%">
 
