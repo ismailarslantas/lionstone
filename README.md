@@ -26,6 +26,8 @@ pip install "lionstone[all] @ git+https://github.com/ismailarslantas/lionstone"
 lionstone doctor
 ```
 
+<!-- mcp-name: io.github.ismailarslantas/lionstone -->
+
 ## 🆕 New in v1.0.2: long recordings, small memory
 
 <a href="https://github.com/ismailarslantas/lionstone/releases/tag/v1.0.2"><img src="assets/launch/20-v102-long-recordings.jpg" alt="Lionstone v1.0.2: long recordings, small memory. Free and open source" width="100%"></a>

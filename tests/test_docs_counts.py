@@ -37,3 +37,18 @@ def test_version_is_the_same_everywhere():
     assert f'version = "{lionstone.__version__}"' in pyproject
     assert f"## {lionstone.__version__} " in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert (ROOT / "docs" / "releases" / f"v{lionstone.__version__}.md").exists()
+
+
+def test_mcp_registry_entry_matches_the_package():
+    """server.json is what the MCP Registry lists; PyPI proves ownership through the README."""
+    import json
+    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    pkg = server["packages"][0]
+    assert server["version"] == pkg["version"] == lionstone.__version__
+    assert pkg["registryType"] == "pypi" and pkg["identifier"] == "lionstone"
+    assert pkg["transport"]["type"] == "stdio"
+    assert len(server["description"]) <= 100  # registry limit
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"mcp-name: {server['name']}" in readme
+    workflow = (ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
+    assert "skip-existing: true" in workflow and "sha256sum -c" in workflow
